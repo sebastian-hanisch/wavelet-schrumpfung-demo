@@ -65,6 +65,17 @@ Rauschen sind bekannt, der Fehler wird gegen die Wahrheit gemessen. Weiter unten
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/rauschen-wegschneiden-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Eine Messreihe zittert, weil sich Zufall über das echte Signal legt. Wer sie durch Mitteln glättet, verwischt auch die Sprünge. Die **Wavelet-Schrumpfung** geht anders vor: Sie zerlegt die Reihe in Bausteine, die Unterschiede zwischen Nachbarstücken messen, mal fein, mal grob. Das Zittern zeigt sich als viele kleine Werte, ein deutlicher Sprung als wenige große. Was unter einer Grenze liegt, der **Schwelle**, wird gestrichen, dann wird die Reihe wieder zusammengesetzt. Die Demo vergleicht verschiedene Grenzen an künstlichen Kurven, deren wahrer Verlauf bekannt ist. Sie zeigt, dass eine zu hohe Grenze auch Echtes beschädigt, und probiert aus, was es bringt, mehrere verschobene Zerlegungen zu mitteln.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/rauschen-wegschneiden-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
+
 with st.expander("So entsteht die Schrumpfung", expanded=True):
     st.markdown(
         """
@@ -231,6 +242,29 @@ st.markdown(
 st.markdown("---")
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/rauschen-wegschneiden-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben ist eine verrauschte Reihe $y$, gesucht eine Schätzung $\hat f$ des unbekannten Signals $f$ mit kleinem Fehler. Die Schätzung entsteht aus der Wavelet-Zerlegung, einer Schwelle auf den Detailkoeffizienten und der Rücktransformation.
+
+| Symbol | Bedeutung |
+|---|---|
+| $y_i$, $f_i$ | gemessener und wahrer Wert am Punkt $i$ |
+| $\sigma$, $\varepsilon_i$ | Stärke des Rauschens und Zufallswert mit Streuung 1 |
+| $W$, $d$ | Wavelet-Transformation und ihre Koeffizienten |
+| $\lambda$, $\lambda_U$ | Schwelle, universale Schwelle |
+| $\eta_S$, $\eta_H$ | weiche und harte Schwellenfunktion |
+| $n$ | Zahl der Messpunkte |
+| $m$, $z_i$ | Zahl der Koeffizienten einer Stufe und ein Koeffizient geteilt durch $\sigma$ |
+| $d_{1,k}$ | Koeffizient $k$ der feinsten Stufe |
+| $T_s$, $S$ | Verschiebung um $s$ Plätze im Kreis, Zahl der Verschiebungen |
+| $\mathcal S$ | Zerlegen, Schwellen und Zurückrechnen als ein Schritt |
+| $J$ | Zahl der Zerlegungsstufen |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/rauschen-wegschneiden-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Modell.** $y_i = f_i + \sigma\,\varepsilon_i$ mit $\varepsilon_i \sim N(0, 1)$. Die orthogonale DWT $W$ liefert $d = W y = W f + \sigma\,W\varepsilon$ (das Rauschen bleibt weiß, $\sigma^2$ je Koeffizient).
