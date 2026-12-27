@@ -111,7 +111,7 @@ with st.sidebar:
         st.session_state["levels_select"] = max_levels
     levels = st.select_slider("Stufen J", options=list(range(C.LEVEL_MIN, max_levels + 1)), key="levels_select", help="Zahl der Zerlegungsstufen; höchstens log₂(n) − 1.")
     method = st.radio("Verfahren", list(C.METHODS), key="method_select", format_func=lambda m: C.METHOD_LABELS[m],
-                      help="Universal: eine Schwelle σ√(2 ln n) für alle Stufen. SURE: je Stufe die Schwelle, die Steins Risikoschätzer minimiert. Hybrid (SureShrink): SURE, bei dünnen Stufen die universale. Fest: eine selbst gewählte Schwelle.")
+                      help="Universal: eine Schwelle σ√(2 ln n) für alle Stufen. SURE: je Stufe die Schwelle, die Steins Risikoschätzer minimiert. Hybrid (SureShrink): SURE, bei dünnen Stufen σ√(2 ln m) mit der Zahl m der Koeffizienten der Stufe. Fest: eine selbst gewählte Schwelle.")
     rule = st.radio("Schwelle", list(C.RULES), key="rule_select", horizontal=True, help="Weich zieht große Koeffizienten um λ herunter, hart lässt sie unverändert.")
     if method == "fest":
         fixed = st.slider("Feste Schwelle λ", C.FIXED_MIN, C.FIXED_MAX, float(st.session_state["fixed_kept"]), step=C.FIXED_STEP, help="Schwelle in Einheiten des Signals (Rauschen N(0, 1) hat σ = 1).")
@@ -271,10 +271,10 @@ with st.expander("📐 Mathematische Formulierung"):
 
 **Schwellen.** $\eta_S(d, \lambda) = \operatorname{sign}(d)(|d| - \lambda)_+$ (weich) und $\eta_H(d, \lambda) = d\,\mathbf 1\{|d| > \lambda\}$ (hart); die Schätzung ist $\hat f = W^{\mathsf T}\,\eta(Wy, \lambda)$ (nur auf den Details).
 
-**Universale Schwelle.** $\lambda_U = \sigma\sqrt{2\ln n}$: Mit großer Wahrscheinlichkeit übersteigt kein Rauschkoeffizient die Schwelle (bei reinem Rauschen etwa $1 - 1/\sqrt{\pi \ln n}$); das Risiko liegt höchstens um den Faktor $2\ln n + 1$ über dem idealen Risiko (damit nahe am Minimax).
+**Universale Schwelle.** $\lambda_U = \sigma\sqrt{2\ln n}$: Mit großer Wahrscheinlichkeit übersteigt kein Rauschkoeffizient die Schwelle (bei reinem Rauschen etwa $1 - 1/\sqrt{\pi \ln n}$). Für die weiche Schwelle gilt die Orakel-Ungleichung $E\,\lVert\hat\theta - \theta\rVert^2 \le (2\ln n + 1)\,\bigl(\sigma^2 + \sum_i \min(\theta_i^2, \sigma^2)\bigr)$ für die Koeffizienten $\theta_i$ des Signals (Donoho und Johnstone 1994, hier nach Donoho 1995, Gl. 4.7).
 
 **SURE.** Für Koeffizienten $z_i = d_i/\sigma$ mit Rauschvarianz 1 ist $\mathrm{SURE}(\lambda) = m - 2\,\#\{|z_i| \le \lambda\} + \sum_i \min(|z_i|, \lambda)^2$ ein unverzerrter Schätzer des Risikos der weichen Schwelle (Stein 1981).
-SureShrink minimiert ihn je Stufe über $\lambda \in \{0\} \cup \{|z_i|\}$, $\lambda \le \sqrt{2\ln m}$; der **Hybrid** nimmt $\lambda_U$ bei Stufen mit $\frac1m\sum(z_i^2 - 1) \le (\log_2 m)^{3/2}/\sqrt m$.
+SureShrink minimiert ihn je Stufe über $\lambda \in \{0\} \cup \{|z_i|\}$, $\lambda \le \sqrt{2\ln m}$; der **Hybrid** nimmt bei Stufen mit $\frac1m\sum(z_i^2 - 1) \le (\log_2 m)^{3/2}/\sqrt m$ die Schwelle $\sigma\sqrt{2\ln m}$ der Stufe ($m$ statt $n$).
 
 **Rauschpegel.** $\hat\sigma = \operatorname{median}(|d_{1,k}|)/0{,}6745$.
 
@@ -282,7 +282,7 @@ SureShrink minimiert ihn je Stufe über $\lambda \in \{0\} \cup \{|z_i|\}$, $\la
 
 **n-Term-Näherung.** Bei einer orthogonalen Basis ist der Fehler der besten $k$-Term-Näherung $\sqrt{\sum_{i > k} c_{(i)}^2}$ mit den nach Größe geordneten Koeffizienten.
 
-**Quellen.** Lehrbuchwissen und Aufsätze (Donoho und Johnstone 1994 und 1995; Coifman und Donoho 1995; Stein 1981). Formeln hier per Simulation, Handrechnung und gegen geschlossene Ausdrücke geprüft; die Quellen selbst wurden nicht gelesen.
+**Quellen.** Gelesen sind die frei bereitgestellten Fassungen von Donoho und Johnstone (SureShrink, 1995), Donoho (De-Noising by Soft-Thresholding, 1995) und Coifman und Donoho (Cycle Spinning, 1995), jeweils die hier verwendeten Stellen; Donoho und Johnstone 1994 und Stein 1981 sind nach diesen Arbeiten zitiert. Formeln hier per Simulation, Handrechnung und gegen geschlossene Ausdrücke geprüft.
         """
     )
 

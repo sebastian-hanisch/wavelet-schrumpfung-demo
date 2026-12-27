@@ -75,8 +75,8 @@ def test_level_threshold_branches():
     assert sure.shape == (2,) and np.all(sure <= sigma * math.sqrt(2 * math.log(256)) + 1e-12)
     signal = noise.copy()
     signal[:, :40] += 8.0
-    # Hybrid: dünne Stufe (nur Rauschen) -> universal, dichte Stufe (viel Signal) -> SURE
-    assert S.level_threshold(noise, sigma, "Hybrid", 1024).tolist() == pytest.approx(S.level_threshold(noise, sigma, "universal", 1024).tolist())
+    # Hybrid: dünne Stufe (nur Rauschen) -> universale Schwelle der Stufe (m = 256, nicht n = 1024), dichte Stufe (viel Signal) -> SURE
+    assert S.level_threshold(noise, sigma, "Hybrid", 1024).tolist() == pytest.approx((sigma * math.sqrt(2 * math.log(256))).tolist())
     assert S.level_threshold(signal, sigma, "Hybrid", 1024).tolist() == pytest.approx(S.level_threshold(signal, sigma, "SURE", 1024).tolist())
     with pytest.raises(ValueError):
         S.level_threshold(noise, sigma, "Bayes", 1024)
@@ -88,9 +88,18 @@ def test_hybrid_decision_boundary():
     z = np.ones(m)
     low = z * math.sqrt(1 + crit - 1e-6)           # (sum z^2 - m)/m = crit - 1e-6: universal
     high = z * math.sqrt(1 + crit + 1e-6)          # knapp darüber: SURE
-    uni = float(S.universal_threshold(1.0, 4096))
+    uni = math.sqrt(2 * math.log(m))                 # SureShrink: die universale Schwelle der Stufe, nicht der ganzen Reihe (n = 4096)
     assert float(S.level_threshold(low[None], np.array([1.0]), "Hybrid", 4096)[0]) == pytest.approx(uni)
     assert float(S.level_threshold(high[None], np.array([1.0]), "Hybrid", 4096)[0]) != pytest.approx(uni)
+
+
+def test_hybrid_uses_the_level_size_in_sparse_levels():
+    """Donoho und Johnstone, SureShrink: bei dünnen Stufen σ√(2 ln m) mit der Koeffizientenzahl m der Stufe."""
+    for m in (16, 64, 512):
+        d = np.zeros((1, m))
+        lam = float(S.level_threshold(d, np.array([1.5]), "Hybrid", 1024)[0])
+        assert lam == pytest.approx(1.5 * math.sqrt(2 * math.log(m)))
+        assert lam < float(S.universal_threshold(1.5, 1024))
 
 
 def test_shrink_with_threshold_zero_is_the_identity_and_infinite_keeps_the_smooth_part(mini_x):

@@ -62,7 +62,8 @@ def sure_threshold(z, lam_max):
 
 
 def level_threshold(d, sigma, method: str, n: int, fixed: float = 0.0):
-    """Schwelle für die Detailkoeffizienten einer Stufe (Form (..., m), sigma je Reihe): universal, SURE (je Stufe), Hybrid oder fest (fixed mal sigma... nein: fixed ist die Schwelle selbst)."""
+    """Schwelle für die Detailkoeffizienten einer Stufe (Form (..., m), sigma je Reihe): universal (sigma sqrt(2 ln n)), SURE (je Stufe), Hybrid (SureShrink: in dünnen Stufen sigma sqrt(2 ln m) der Stufe,
+    sonst SURE) oder fest (fixed ist die Schwelle selbst)."""
     d = np.asarray(d, dtype=float)
     sigma = np.asarray(sigma, dtype=float)
     m = d.shape[-1]
@@ -77,7 +78,7 @@ def level_threshold(d, sigma, method: str, n: int, fixed: float = 0.0):
         return sure
     if method == "Hybrid":
         eta = (np.sum(z ** 2, axis=-1) - m) / m
-        return np.where(eta <= math.log2(m) ** 1.5 / math.sqrt(m), universal, sure)
+        return np.where(eta <= math.log2(m) ** 1.5 / math.sqrt(m), universal_threshold(sigma, m), sure)
     raise ValueError(f"unbekanntes Verfahren: {method}")
 
 

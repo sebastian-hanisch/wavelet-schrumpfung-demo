@@ -46,12 +46,12 @@ def test_analyse_the_five_presets_golden():
     e = run("Niedriger Rauschabstand: die Schwelle zählt")
     assert e.mse_est == pytest.approx(0.157108, abs=1e-6) and e.kept == 6
     assert [run("Niedriger Rauschabstand: die Schwelle zählt", method=m, rule=r).mse_est for m, r in (("universal", "hart"), ("SURE", "weich"), ("Hybrid", "weich"), ("fest", "weich"))] == pytest.approx(
-        [0.106247, 0.100538, 0.109105, 0.172133], abs=1e-6)
+        [0.106247, 0.100538, 0.089965, 0.172133], abs=1e-6)
 
 
 def test_analyse_with_known_sigma_and_the_structure_of_the_result():
     a = ev.analyse(ev.Settings(method="Hybrid", sigma_mode="bekannt"))
-    assert a.sigma == 1.0 and a.mse_est == pytest.approx(0.446908, abs=1e-6) and a.thresholds == pytest.approx([3.723, 1.405, 0.752, 0.339, 0.44, 0.0], abs=1e-3)
+    assert a.sigma == 1.0 and a.mse_est == pytest.approx(0.430483, abs=1e-6) and a.thresholds == pytest.approx([3.532, 1.405, 0.752, 0.339, 0.44, 0.0], abs=1e-3)
     assert len(a.before) == len(a.after) == len(a.thresholds) == 6 and [len(d) for d in a.before] == [512, 256, 128, 64, 32, 16] and a.estimate.shape == a.truth.shape == a.noisy.shape == (1024,)
     assert a.kept == sum(int(np.count_nonzero(d)) for d in a.after) and a.total == 1008
 
@@ -92,7 +92,7 @@ def test_sweep_methods_small_instance():
     rows = ev.sweep_methods(runs=6, n=256, levels=4, lams=(0.0, 1.0, 2.0, 3.0))
     assert [r["signal"] for r in rows] == list(SG.NAMES) and rows[0]["runs"] == 6
     b = rows[0]
-    assert (b["noisy"], b["universal_soft"], b["universal_hard"], b["sure"], b["hybrid"], b["oracle"]) == pytest.approx((1.006385, 4.004525, 1.64117, 0.723576, 0.985455, 0.752758), abs=1e-6)
+    assert (b["noisy"], b["universal_soft"], b["universal_hard"], b["sure"], b["hybrid"], b["oracle"]) == pytest.approx((1.006385, 4.004525, 1.64117, 0.723576, 0.964322, 0.752758), abs=1e-6)
     assert b["lam_oracle"] == 1.0 and b["sigma_mean"] == pytest.approx(1.266084, abs=1e-6) and b["lam_universal"] == pytest.approx(math.sqrt(2 * math.log(256)))
     assert rows[1]["sure"] == pytest.approx(0.878915, abs=1e-6) and rows[1]["sigma_sd"] == pytest.approx(0.083507, abs=1e-6)
 

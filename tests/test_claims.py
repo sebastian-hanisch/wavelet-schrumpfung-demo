@@ -62,7 +62,7 @@ def test_preset_low_snr_methods_are_far_better_than_no_threshold_and_sure_beats_
     hard = preset(name, rule="hart")
     assert de(uni.mse_est, 2) == "0,16" and de(sure.mse_est, 2) == "0,10" and de(hard.mse_est, 2) == "0,11" and uni.mse_est < 0.2 * uni.mse_noisy
     assert "(0,16)" in C.PRESET_HELP[name] and "je etwa 0,10" in C.PRESET_HELP[name] and "Rauschen so stark wie das Signal" in C.PRESET_HELP[name] and uni.settings.snr == 1.0
-    assert "Doppler bei Rauschabstand 1, ein Lauf mit Seed 39: 0,157 gegen 0,955 ohne Schwelle" in README and de(uni.mse_est) == "0,157" and de(uni.mse_noisy) == "0,955"
+    assert "Doppler, Seed 39, weich universal: 0,157 gegen 0,955" in README and de(uni.mse_est) == "0,157" and de(uni.mse_noisy) == "0,955"
 
 
 # --- Schwellenverfahren, Kurve ----------------------------------------------------------------------------------------------------------------
@@ -70,8 +70,8 @@ def test_preset_low_snr_methods_are_far_better_than_no_threshold_and_sure_beats_
 
 def test_method_numbers_in_the_readme():
     rows = {r["signal"]: r for r in get("methods")}
-    lines = {"Blocks": "1,007 / 1,662 / 0,516 / 0,365 / 0,513 / 0,419", "Bumps": "1,008 / 2,011 / 0,534 / 0,395 / 0,457 / 0,450", "HeaviSine": "1,005 / 0,185 / 0,122 / 0,105 / 0,142 / 0,111",
-             "Doppler": "0,998 / 0,757 / 0,239 / 0,229 / 0,285 / 0,260"}
+    lines = {"Blocks": "1,007 / 1,662 / 0,516 / 0,365 / 0,497 / 0,419", "Bumps": "1,008 / 2,011 / 0,534 / 0,395 / 0,451 / 0,450", "HeaviSine": "1,005 / 0,185 / 0,122 / 0,105 / 0,121 / 0,111",
+             "Doppler": "0,998 / 0,757 / 0,239 / 0,229 / 0,273 / 0,260"}
     for name, line in lines.items():
         r = rows[name]
         assert " / ".join(de(r[k]) for k in ("noisy", "universal_soft", "universal_hard", "sure", "hybrid", "oracle")) == line and f"{name} {line}" in README
@@ -146,6 +146,37 @@ def test_sure_is_unbiased_claim():
         loss.append(np.sum((S.soft(y, 1.0) - theta) ** 2))
         est.append(S.sure_risk(y, 1.0))
     assert abs(np.mean(est) / np.mean(loss) - 1) < 0.01 and "auf 1 % überein" in README and "20 großen Koeffizienten unter 200" in README
+
+
+def test_sure_is_too_optimistic_at_the_threshold_it_selects():
+    """Wählt man die Schwelle durch Minimieren von SURE, liegt das SURE an dieser Stelle unter dem wahren Fehler (dieselbe Aufgabe wie im Test zur Unverzerrtheit)."""
+    rng = np.random.default_rng(11)
+    theta = np.zeros(200)
+    theta[:20] = 5.0
+    loss, est = [], []
+    for _ in range(1500):
+        y = theta + rng.normal(size=200)
+        lam = float(S.sure_threshold(y, math.sqrt(2 * math.log(200))))
+        loss.append(np.sum((S.soft(y, lam) - theta) ** 2))
+        est.append(S.sure_risk(y, lam))
+    assert round(100 * (1 - np.mean(est) / np.mean(loss))) == 17 and "17 % unter dem wahren Fehler" in README
+
+
+def test_low_snr_every_threshold_is_better_than_none():
+    """Rauschabstand 1, Seeds 1 bis 40: alle geprüften Schwellen unter dem Fehler ohne Schwelle; weiche universale gegen SURE je Signal."""
+    worst = 0.0
+    behind = dict.fromkeys(C.SIGNALS, 0)
+    for seed in range(1, 41):
+        for sig in C.SIGNALS:
+            errors = {}
+            for method in ("universal", "SURE", "Hybrid"):
+                for rule in C.RULES:
+                    a = ev.analyse(ev.Settings(signal=sig, snr=1.0, method=method, rule=rule, seed=seed))
+                    errors[(method, rule)] = a.mse_est
+                    worst = max(worst, a.mse_est / a.mse_noisy)
+            behind[sig] += errors[("universal", "weich")] > errors[("SURE", "weich")]
+    assert worst <= 0.77 and behind == {"Blocks": 40, "Bumps": 40, "HeaviSine": 0, "Doppler": 39}
+    assert "höchstens bei 77 % davon" in README and "Blocks und Bumps in allen 40 Läufen und bei Doppler in 39" in README
 
 
 # --- Konstanten, Mini-Instanzen ----------------------------------------------------------------------------------------------------------------
