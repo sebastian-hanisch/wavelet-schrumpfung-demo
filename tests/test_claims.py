@@ -62,7 +62,6 @@ def test_preset_low_snr_methods_are_far_better_than_no_threshold_and_sure_beats_
     hard = preset(name, rule="hart")
     assert de(uni.mse_est, 2) == "0,16" and de(sure.mse_est, 2) == "0,10" and de(hard.mse_est, 2) == "0,11" and uni.mse_est < 0.2 * uni.mse_noisy
     assert "(0,16)" in C.PRESET_HELP[name] and "je etwa 0,10" in C.PRESET_HELP[name] and "Rauschen so stark wie das Signal" in C.PRESET_HELP[name] and uni.settings.snr == 1.0
-    assert "Doppler, Seed 39, weich universal: 0,157 gegen 0,955" in README and de(uni.mse_est) == "0,157" and de(uni.mse_noisy) == "0,955"
 
 
 # --- Schwellenverfahren, Kurve ----------------------------------------------------------------------------------------------------------------
@@ -164,7 +163,7 @@ def test_sure_is_too_optimistic_at_the_threshold_it_selects():
 
 def test_low_snr_every_threshold_is_better_than_none():
     """Rauschabstand 1, Seeds 1 bis 40: alle geprüften Schwellen unter dem Fehler ohne Schwelle; weiche universale gegen SURE je Signal."""
-    worst = 0.0
+    worst, case = 0.0, None
     behind = dict.fromkeys(C.SIGNALS, 0)
     for seed in range(1, 41):
         for sig in C.SIGNALS:
@@ -173,10 +172,13 @@ def test_low_snr_every_threshold_is_better_than_none():
                 for rule in C.RULES:
                     a = ev.analyse(ev.Settings(signal=sig, snr=1.0, method=method, rule=rule, seed=seed))
                     errors[(method, rule)] = a.mse_est
-                    worst = max(worst, a.mse_est / a.mse_noisy)
+                    if a.mse_est / a.mse_noisy > worst:
+                        worst, case = a.mse_est / a.mse_noisy, (sig, method, rule, seed, de(a.mse_est), de(a.mse_noisy))
             behind[sig] += errors[("universal", "weich")] > errors[("SURE", "weich")]
     assert worst <= 0.77 and behind == {"Blocks": 40, "Bumps": 40, "HeaviSine": 0, "Doppler": 39}
-    assert "höchstens bei 77 % davon" in README and "Blocks und Bumps in allen 40 Läufen und bei Doppler in 39" in README
+    sig, method, rule, seed, err, noisy = case
+    assert f"höchstens bei {round(100 * worst)} % davon ({sig}, Seed {seed}, {method} {rule}: {err} gegen {noisy})" in README
+    assert "Blocks und Bumps in allen 40 Läufen und bei Doppler in 39" in README
 
 
 # --- Konstanten, Mini-Instanzen ----------------------------------------------------------------------------------------------------------------
